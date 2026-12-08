@@ -28,6 +28,15 @@ body{background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,-apple-system,
 #drawBar{position:fixed;left:10px;right:10px;bottom:84px;z-index:6;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;box-shadow:0 2px 12px #0004;max-width:560px}
 #drawBar .kv{margin-top:6px;display:flex;gap:6px;flex-wrap:wrap}
 #drawBar .dc[aria-pressed="true"]{outline:3px solid var(--fg)}
+#markBar{position:fixed;left:10px;right:10px;bottom:84px;z-index:7;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;box-shadow:0 2px 12px #0004;max-width:560px;max-height:56vh;overflow:auto}
+#markBar[hidden]{display:none}
+#markBar .kv{margin-top:6px;display:flex;gap:6px;flex-wrap:wrap}
+#markBar label{display:block;font-size:12px;color:var(--mut,#666);margin:8px 0 2px}
+#markBar input,#markBar select,#markBar textarea{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);min-height:0}
+#markBar textarea{min-height:56px}
+#markBar .tp[aria-pressed="true"]{outline:3px solid var(--fg)}
+#markBar .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mkrow{display:flex;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);cursor:pointer}
 #row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 .chip,.btn{border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:999px;padding:8px 12px;font:inherit;font-size:14px;box-shadow:0 1px 5px #0003;cursor:pointer}
 .chip[aria-pressed="true"]{background:var(--acc);color:#fff;border-color:var(--acc)}
@@ -72,6 +81,7 @@ label{display:block;margin:8px 0 2px;font-size:13px;color:var(--mut)}
   <div id="row">
     <button class="chip" id="mUfer" aria-pressed="true">Ufer</button>
     <button class="chip" id="mBoot" aria-pressed="false">Boot</button>
+    <button class="chip" id="bMark">📍 Markieren</button>
     <button class="chip" id="bMenu">Regeln &amp; Info</button>
     <button class="chip" id="bEdit" aria-pressed="false">Korrigieren</button>
     <button class="chip" id="bDraw" hidden>✎ Linie zeichnen</button>
@@ -85,6 +95,7 @@ label{display:block;margin:8px 0 2px;font-size:13px;color:var(--mut)}
   <div class="kv" id="dbColors"><button class="btn dc" data-c="ok" style="background:#2fa043;color:#fff">grün: erlaubt</button><button class="btn dc" data-c="ban" style="background:#d6191a;color:#fff">rot: verboten</button><button class="btn dc" data-c="time" style="background:#5e478f;color:#fff">lila: zeitlich</button><button class="btn dc" data-c="unk" style="background:#7a7a7a;color:#fff">grau: unklar</button></div>
   <div class="kv"><button class="btn" id="dbUndo">Letzten Punkt zurück</button><button class="btn" id="dbDone">Fertig</button><button class="btn danger" id="dbCancel">Abbrechen</button></div>
 </div>
+<div id="markBar" hidden></div>
 <div class="fab" id="fab">
   <button id="zin" aria-label="Vergrößern">+</button>
   <button id="zout" aria-label="Verkleinern">−</button>
@@ -132,6 +143,13 @@ label{display:block;margin:8px 0 2px;font-size:13px;color:var(--mut)}
   <p class="mut">Schritt 3: Hauptstrom (rechtes/hessisches Ufer), Naturschutzgebiete und die Altrheine Stockstadt-Erfelder, Lampertheimer, Ginsheimer und Maulbeerauer. Die NSG Steiner Wald und Winkler Aue sind aus den Kartenzeichnungen der Broschüre übernommen (Lage ungefähr). Gesperrte Wasserflächen (rot): Schusterwörther Altrhein, Welsches Loch, Schiersteiner Hafen, Gernsheimer Hafenbecken; Lerchenloch (grün, Lage ungefähr). Häfen Fretter und Kandel (orange, teils erlaubt). Noch nicht enthalten: Hafen Kandel, Rüdesheimer Hafen und der Altrhein im NSG Großer Goldgrund (kein Polygon in den Daten). Abschnitte mit „nicht geprüft“ wurden aus der Broschüre übernommen, aber noch nicht vor Ort bestätigt.</p>
   <h2>Daten</h2>
   <p class="mut">Karte © OpenStreetMap-Mitwirkende (ODbL); Kilometrierung nach OpenSeaMap-Kilometermarken, Rhein-km aus Broschüre. Ufer-Linie = Fluss-Mittellinie, seitlich versetzt auf ungefähre Uferkante (Abstand aus den OpenStreetMap-Uferpolygonen des Rheins berechnet (rechte Uferkante), nur Darstellung; verschiebbar).</p>
+  <h2>Meine Markierungen</h2>
+  <p class="mut">Fänge und Strukturen im Wasser (📍 Markieren). Sie werden nur in diesem Browser gespeichert, getrennt von den Korrekturen.</p>
+  <div class="kv"><label><input type="checkbox" id="mkShow" checked> auf der Karte zeigen</label></div>
+  <div id="mkList"></div>
+  <div class="kv"><button class="btn" id="mkExp">Markierungen exportieren</button><button class="btn" id="mkImp">Importieren</button></div>
+  <input type="file" id="mkFile" accept="application/json,.json" hidden>
+  <textarea id="mkTa" hidden readonly></textarea>
   <h2>Meine Korrekturen</h2>
   <div class="kv"><button class="btn" id="bExp">Korrekturen exportieren</button><button class="btn" id="bImp">Importieren</button><button class="btn danger" id="bReset">Alle Korrekturen verwerfen</button></div>
   <input type="file" id="fImp" accept="application/json,.json" hidden>
@@ -364,6 +382,7 @@ function draw(){
     ctx.save();ctx.setLineDash([6,5]);ctx.lineWidth=2.5;ctx.strokeStyle='#e8590c';ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();ctx.setLineDash([]);
     for(const q of[a,b]){ctx.beginPath();ctx.arc(q[0],q[1],10,0,7);ctx.fillStyle='#fff';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#e8590c';ctx.stroke()}
     ctx.beginPath();ctx.rect(m[0]-13,m[1]-13,26,26);ctx.fillStyle='#fff';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#e8590c';ctx.stroke();ctx.fillStyle='#e8590c';ctx.font='bold 16px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('✥',m[0],m[1]);ctx.restore()}}
+  drawMarks();
   updLineBar();
   if(pin){const p=toScr(norm(pin.lon,pin.lat));ctx.beginPath();ctx.arc(p[0],p[1],6,0,7);ctx.fillStyle='#fff';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#111';ctx.stroke()}
 }
@@ -616,6 +635,7 @@ mapEl.addEventListener('dblclick',e=>drawing?0:zoomAt(e.clientX,e.clientY,V.z+1)
 function distSeg(px,py,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy;let t=L?((px-a[0])*dx+(py-a[1])*dy)/L:0;t=Math.max(0,Math.min(1,t));return Math.hypot(px-(a[0]+t*dx),py-(a[1]+t*dy))}
 function tap(x,y){
   if(rangeDel){rangeTap(x,y);return}
+  if(mkTap(x,y))return;
   if(drawing){const ll=unnorm(...fromScr(x,y));drawing.pts.push([ll[0],ll[1]]);$('dbMsg').textContent='Linie '+CNAME[drawing.col]+': '+drawing.pts.length+' Punkte. Weitere Punkte setzen, dann „Fertig“.';draw();return}
   let best=null;for(const h of hit){for(let i=0;i<h.pts.length-1;i++){const d=distSeg(x,y,h.pts[i],h.pts[i+1]);if(d<22&&(!best||d<best.d))best={d:d,id:h.id,alt:h.alt,side:h.side,sid:h.sid}}}
   const ll=unnorm(...fromScr(x,y));pin={lon:ll[0],lat:ll[1]};
@@ -629,6 +649,64 @@ function tap(x,y){
   if(!editMode){analyse(ll[0],ll[1],0,false)}
   draw();
 }
+
+/* ---------- Markierungen (Fänge, Strukturen) ---------- */
+const MK='angelkarte_hessen_rhein_marks_v1';
+let marks=[],mkState=null,selMark=null,mkShowOn=true,mkDelArm=null;
+try{marks=JSON.parse(lsGet(MK)||'[]')||[];if(!Array.isArray(marks))marks=[]}catch(e){marks=[]}
+const MT={fang:{ic:'🐟',col:'#1971c2',n:'Fang'},struktur:{ic:'🪨',col:'#7048e8',n:'Struktur'},spot:{ic:'⭐',col:'#e8890c',n:'Sonstiges'}};
+const FISCH=['Zander','Hecht','Barsch','Aal','Wels','Rapfen','Barbe','Karpfen','Brasse','Döbel','Nase','Rotauge','Äsche','Forelle','Schleie','Güster'];
+const STRUKT=['Buhne','Steinschüttung','Abbruchkante','Kolk / Loch','Totholz / Hindernis','Spundwand','Hafeneinfahrt','Einlauf / Mündung','Sandbank','Sonstiges'];
+function saveMarks(){lsSet(MK,JSON.stringify(marks));renderMkList()}
+function nowLocal(){const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())}
+function fmtTs(t){if(!t)return'';const m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d:\d\d)/.exec(t);return m?m[3]+'.'+m[2]+'.'+m[1]+' '+m[4]:t}
+function mkRead(){if(!mkState)return;const g=id=>{const e=$(id);return e?e.value:undefined};const v=mkState.v;for(const [k,id] of [['title','mkTitle'],['len','mkLen'],['wt','mkWt'],['bait','mkBait'],['note','mkNote'],['ts','mkTs']]){const x=g(id);if(x!==undefined)v[k]=x}}
+function mkForm(){const B=$('markBar');if(!mkState){B.hidden=true;B.innerHTML='';return}const st=mkState,v=st.v;B.hidden=false;
+  let h='<div class="kv" style="margin-top:0">'+Object.keys(MT).map(k=>'<button class="btn tp" data-t="'+k+'" aria-pressed="'+(st.type===k)+'">'+MT[k].ic+' '+MT[k].n+'</button>').join('')+'</div>';
+  const has=st.lon!=null;
+  h+='<div class="mut" style="margin-top:8px" id="mkLoc">'+(has?'Ort gesetzt ✓ (zum Ändern auf die Karte tippen)':'Tippe auf die Karte, um den Ort zu setzen')+'</div><div class="kv"><button class="btn" id="mkHere">◎ Mein Standort</button></div>';
+  if(!has){h+='<div class="kv"><button class="btn" id="mkCancel">Abbrechen</button></div>';B.innerHTML=h;B.querySelectorAll('.tp').forEach(b=>b.onclick=()=>{st.type=b.dataset.t;mkForm()});$('mkHere').onclick=()=>{if(me){st.lon=me.lon;st.lat=me.lat;pin={lon:me.lon,lat:me.lat};centerOn(me.lon,me.lat,Math.max(V.z,16));mkForm();draw()}else{locate();toast('Standort wird ermittelt. Tippe danach nochmal auf „Mein Standort“.')}};$('mkCancel').onclick=()=>{mkState=null;pin=null;$('bMark').setAttribute('aria-pressed','false');mkForm();draw()};return}
+  if(st.type==='fang')h+='<label>Fischart</label><input id="mkTitle" list="mkFish" value="'+esc(v.title||'')+'" autocomplete="off"><datalist id="mkFish">'+FISCH.map(f=>'<option value="'+f+'">').join('')+'</datalist><div class="two"><div><label>Länge (cm)</label><input id="mkLen" inputmode="decimal" value="'+esc(v.len||'')+'"></div><div><label>Gewicht (kg)</label><input id="mkWt" inputmode="decimal" value="'+esc(v.wt||'')+'"></div></div><label>Köder / Methode</label><input id="mkBait" value="'+esc(v.bait||'')+'">';
+  else if(st.type==='struktur')h+='<label>Art der Struktur</label><input id="mkTitle" list="mkStr" value="'+esc(v.title||'')+'" autocomplete="off"><datalist id="mkStr">'+STRUKT.map(f=>'<option value="'+f+'">').join('')+'</datalist>';
+  else h+='<label>Bezeichnung</label><input id="mkTitle" value="'+esc(v.title||'')+'">';
+  h+='<label>Notiz</label><textarea id="mkNote">'+esc(v.note||'')+'</textarea><label>Datum und Uhrzeit</label><input id="mkTs" type="datetime-local" value="'+esc(v.ts||'')+'">';
+  h+='<div class="kv"><button class="btn" id="mkSave" style="background:#2fa043;color:#fff">Speichern</button><button class="btn" id="mkCancel">Abbrechen</button></div>';
+  B.innerHTML=h;
+  B.querySelectorAll('.tp').forEach(b=>b.onclick=()=>{mkRead();st.type=b.dataset.t;mkForm()});
+  $('mkHere').onclick=()=>{if(me){st.lon=me.lon;st.lat=me.lat;pin={lon:me.lon,lat:me.lat};centerOn(me.lon,me.lat,Math.max(V.z,16));mkForm()}else{locate();toast('Standort wird ermittelt. Tippe danach nochmal auf „Mein Standort“.')}};
+  $('mkSave').onclick=()=>{mkRead();if(st.lon==null){toast('Bitte zuerst den Ort setzen (auf die Karte tippen).');return}
+    const o=Object.assign({id:st.id||('m'+Date.now().toString(36)),type:st.type,lon:st.lon,lat:st.lat},{title:(v.title||'').trim(),len:(v.len||'').trim(),wt:(v.wt||'').trim(),bait:(v.bait||'').trim(),note:(v.note||'').trim(),ts:v.ts||nowLocal()});
+    const i=marks.findIndex(m=>m.id===o.id);if(i>=0)marks[i]=o;else marks.push(o);saveMarks();mkState=null;pin=null;selMark=o.id;mkForm();$('bMark').setAttribute('aria-pressed','false');showMark(o.id);draw();toast('Markierung gespeichert')};
+  $('mkCancel').onclick=()=>{mkState=null;pin=null;$('bMark').setAttribute('aria-pressed','false');mkForm();draw()}}
+function mkStart(type,m){mkDelArm=null;const base=m?{type:m.type,id:m.id,lon:m.lon,lat:m.lat,v:{title:m.title,len:m.len,wt:m.wt,bait:m.bait,note:m.note,ts:m.ts}}:{type:type||'fang',lon:null,lat:null,v:{ts:nowLocal()}};mkState=base;if(m)pin={lon:m.lon,lat:m.lat};$('bMark').setAttribute('aria-pressed','true');$('sheet').classList.add('min');mkForm();if(!m)toast('Tippe auf die Karte, um den Ort zu setzen.')}
+function mkTap(x,y){
+  if(mkState&&mkState.move){const ll=unnorm(...fromScr(x,y)),m=marks.find(q=>q.id===mkState.move);if(m){m.lon=ll[0];m.lat=ll[1];saveMarks()}const id=mkState.move;mkState=null;showMark(id);draw();toast('Markierung verschoben');return true}
+  if(mkState){const ll=unnorm(...fromScr(x,y));mkState.lon=ll[0];mkState.lat=ll[1];pin={lon:ll[0],lat:ll[1]};mkRead();mkForm();draw();return true}
+  if(!mkShowOn)return false;let best=null;for(const m of marks){const p=toScr(norm(m.lon,m.lat)),d=Math.hypot(p[0]-x,p[1]-y);if(d<24&&(!best||d<best.d))best={d:d,id:m.id}}
+  if(best){selLine=null;selRange=null;showMark(best.id);draw();return true}
+  if(selMark){selMark=null;draw()}return false}
+function showMark(id){const m=marks.find(q=>q.id===id);if(!m)return;selMark=id;const t=MT[m.type]||MT.spot;
+  const kv=[];if(m.len)kv.push(m.len+' cm');if(m.wt)kv.push(m.wt+' kg');
+  const nr=nearest(m.lon,m.lat);
+  $('sheetBody').innerHTML='<h3>'+t.ic+' '+esc(m.title||t.n)+'</h3><div class="mut">'+t.n+' · '+esc(fmtTs(m.ts))+(nr?' · Rhein-km ≈ '+fmtKm(nr.km):'')+'</div>'+(kv.length?'<p><b>'+esc(kv.join(' · '))+'</b></p>':'')+(m.bait?'<p>Köder / Methode: '+esc(m.bait)+'</p>':'')+(m.note?'<p>'+esc(m.note)+'</p>':'')+'<div class="kv" style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" id="mkEd">Bearbeiten</button><button class="btn" id="mkMv">Verschieben</button><button class="btn danger" id="mkDel">Löschen</button></div>';
+  $('mkEd').onclick=()=>mkStart(null,m);
+  $('mkMv').onclick=()=>{mkState={move:id};toast('Tippe auf die neue Position.')};
+  $('mkDel').onclick=()=>{if(mkDelArm!==id){mkDelArm=id;$('mkDel').textContent='Wirklich löschen?';return}marks=marks.filter(q=>q.id!==id);mkDelArm=null;selMark=null;saveMarks();$('sheetBody').innerHTML='<div class="mut">Markierung gelöscht.</div>';draw()};
+  openSheet()}
+function drawMarks(){if(!mkShowOn)return;ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';
+  for(const m of marks){const p=toScr(norm(m.lon,m.lat));if(p[0]<-30||p[1]<-30||p[0]>W+30||p[1]>H+30)continue;const t=MT[m.type]||MT.spot;
+    if(m.id===selMark){ctx.beginPath();ctx.arc(p[0],p[1],19,0,7);ctx.strokeStyle=t.col;ctx.lineWidth=3;ctx.stroke()}
+    ctx.beginPath();ctx.arc(p[0],p[1],13,0,7);ctx.fillStyle='#fff';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle=t.col;ctx.stroke();ctx.font='15px system-ui,"Apple Color Emoji","Segoe UI Emoji"';ctx.fillStyle='#000';ctx.fillText(t.ic,p[0],p[1]+1)}
+  ctx.restore()}
+function renderMkList(){const L=$('mkList');if(!L)return;if(!marks.length){L.innerHTML='<div class="mut">Noch keine Markierungen.</div>';return}
+  L.innerHTML=marks.slice().sort((a,b)=>(b.ts||'').localeCompare(a.ts||'')).map(m=>{const t=MT[m.type]||MT.spot;return '<div class="mkrow" data-id="'+esc(m.id)+'"><span style="font-size:20px">'+t.ic+'</span><span><b>'+esc(m.title||t.n)+'</b>'+((m.len||m.wt)?' · '+esc([m.len&&m.len+' cm',m.wt&&m.wt+' kg'].filter(Boolean).join(' / ')):'')+'<br><span class="mut">'+esc(fmtTs(m.ts))+'</span></span></div>'}).join('');
+  L.querySelectorAll('.mkrow').forEach(r=>r.onclick=()=>{const m=marks.find(q=>q.id===r.dataset.id);if(!m)return;$('menu').hidden=true;centerOn(m.lon,m.lat,17);showMark(m.id);draw()})}
+$('bMark').onclick=()=>{if(mkState){mkState=null;pin=null;$('bMark').setAttribute('aria-pressed','false');mkForm();draw();return}mkStart('fang')};
+$('mkShow').onchange=e=>{mkShowOn=e.target.checked;draw()};
+$('mkExp').onclick=()=>{const t=JSON.stringify({version:1,exported:new Date().toISOString(),marks:marks},null,1);const ta=$('mkTa');ta.hidden=false;ta.value=t;ta.select();try{document.execCommand('copy');toast('Markierungen kopiert. Einfügen und speichern oder an Claude schicken.')}catch(e){toast('Text im Feld markieren und kopieren.')}};
+$('mkImp').onclick=()=>$('mkFile').click();
+$('mkFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(!Array.isArray(o.marks))throw 0;let n=0;for(const m of o.marks){if(typeof m.lon!=='number'||typeof m.lat!=='number'||!m.id)continue;const i=marks.findIndex(q=>q.id===m.id);if(i>=0)marks[i]=m;else marks.push(m);n++}saveMarks();draw();toast(n+' Markierungen importiert')}catch(x){toast('Datei nicht lesbar')}};r.readAsText(f);e.target.value=''};
+renderMkList();
 $('zin').onclick=()=>zoomAt(W/2,H/2,V.z+1);$('zout').onclick=()=>zoomAt(W/2,H/2,V.z-1);$('bLoc').onclick=locate;
 let userHid=false;
 function openSheet(){if(userHid)return;$('sheet').classList.remove('min')}
